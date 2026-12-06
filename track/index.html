@@ -136,6 +136,13 @@ textarea{min-height:84px;resize:vertical}
 .in>*{animation:up .7s var(--ease) both;animation-delay:calc(var(--i,0)*70ms)}
 @keyframes up{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pay .num{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#F6F8FB;border:1px dashed #C9D3E0;border-radius:16px;padding:10px 12px;margin:8px 0}
+.pay .num b{direction:ltr;font-size:22px;font-weight:900;letter-spacing:1px}
+.pay .num small{display:block;color:var(--mute);font-size:12px;font-weight:700}
+.pl{list-style:none;margin:8px 0 0;padding:0;font-size:13px}.pl li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-weight:700}
+.pk{display:block;width:100%;border:2px dashed #C9D3E0;border-radius:16px;padding:16px;text-align:center;color:var(--mute);font-weight:800;background:#F6F8FB;margin:6px 0 10px}
+.pk img{max-width:100%;max-height:220px;border-radius:12px;display:block;margin:0 auto}
+input[type=number]{width:100%;background:#F6F8FB;border:1px solid var(--line);border-radius:14px;padding:12px;margin:6px 0 10px;font-size:20px;font-weight:900;text-align:center}
 .leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.7)!important}
 .hero .leaflet-top.leaflet-left{top:58px}
 </style>
@@ -244,8 +251,8 @@ function render(){
     h+=paidRow(fmt(D.collected)+' ج')+rateBox()+'<p class="hint">🔒 اللينك ده هيقفل لوحده بعد ٣ أيام</p>';
     show(h); bindRate(); anim(); return;
   }
-  if(s==='returned'){ show(greet('')+msg('↩️','الشحنة رجعت للتاجر', D.collected>0?'الشحنة ما اتسلّمتش، ودفعت مصاريف التوصيل بس.':'الشحنة ما اتسلّمتش ورجعت لـ'+esc(D.company)+'.', paidRow(D.collected>0?fmt(D.collected)+' ج (التوصيل)':'مفيش'))+supportBtn()); return; }
-  if(s==='cancelled'){ show(greet('')+msg('🛑','الشحنة اتلغت','اتلغت بناءً على طلبك ورجعت لـ'+esc(D.company)+'. ماتحتاجش تعمل حاجة.')); return; }
+  if(s==='returned'){ show(greet('')+msg('↩️','الشحنة رجعت للتاجر', D.collected>0?'الشحنة ما اتسلّمتش، ودفعت مصاريف التوصيل بس.':'الشحنة ما اتسلّمتش ورجعت لـ'+esc(D.company)+'.', paidRow(D.collected>0?fmt(D.collected)+' ج (التوصيل)':'مفيش'))+refundNote()+supportBtn()); return; }
+  if(s==='cancelled'){ show(greet('')+msg('🛑','الشحنة اتلغت','اتلغت بناءً على طلبك ورجعت لـ'+esc(D.company)+'. ماتحتاجش تعمل حاجة.')+refundNote()); return; }
   if(s==='problem'){ show(greet('')+msg('⏳','فيه تأخير في شحنتك','فريقنا بيتابع الشحنة وهيكلّمك قريب. مش هتدفع حاجة غير لما تستلم.')+supportBtn()); return; }
   if(s==='carrier'){ show(greet('شحنتك مع شريك التوصيل')+steps()+msg('🚛','شحنتك مع شريك التوصيل','اتسلّمت لشركة شحن شريكة في محافظتك، وهتوصلك خلال ١–٣ أيام.')+amount()+supportBtn()+events()); anim(); return; }
 
@@ -258,6 +265,7 @@ function render(){
   if(D.paid_direct) h+='<div class="banner g">💳 المنتج مدفوع قبل كده. هتدفع للمندوب التوصيل بس.</div>';
   if(D.courier) h+='<div class="card courier"><div class="av">'+esc((D.courier.name||'؟')[0])+'</div><div class="who"><b>'+esc(D.courier.name)+'</b><small>المندوب بتاعك</small></div><a class="call" aria-label="اتصل بالمندوب" href="tel:'+esc(D.courier.phone)+'">📞</a></div>';
   h+=amount();
+  h+=payCard();
   const ed=D.can_edit, es=D.can_edit_slot;
   h+='<div class="sec">'+(D.confirmed?'بياناتك <small>اتأكدت واتقفلت 🔒</small>':'كمّل بياناتك الأول <small>وبعدين أكّد الاستلام تحت</small>')+'</div>';
   h+=optRow('loc','📍','مكان التسليم', D.loc?esc(D.loc.text||'اتحدّد على الخريطة')+(D.loc.src==='prev'&&ed?'<span class="prev">من آخر طلب ليك — لو اتغيّر دوس «غيّر»</span>':''):'مش لازم تكون في البيت — حدّد أي مكان يناسبك', !!D.loc, ed, true);
@@ -271,6 +279,7 @@ function render(){
   show(h); anim();
   const b=(id,f)=>{const e=$(id); if(e) e.onclick=f;};
   b('e-loc',locSheet); b('e-slot',slotSheet); b('e-note',noteSheet); b('e-ph2',ph2Sheet); b('bYes',confirmSheet); b('bNo',cancelSheet);
+  b('bPay',paySheet); b('bCopy',copyNum);
 }
 // شريط الخطوات بيتملى بالتدريج
 function anim(){ const bar=$('bar'); if(!bar) return; const n=document.querySelectorAll('.st.done').length; requestAnimationFrame(()=>requestAnimationFrame(()=>{ bar.style.width=(Math.max(0,n-1)/3*76)+'%'; })); }
@@ -365,6 +374,72 @@ function cancelSheet(){
         '<button class="btn b-ok" id="fNo">لأ، رجّعني</button><button class="btn b-badx" id="fYes" style="margin-top:8px">أيوه، الغي الشحنة</button>',()=>{
         $('fNo').onclick=close; $('fYes').onclick=()=>call('rpc_track_cancel',{p_token:tok,p_reason:full},'تم إرسال طلب الإلغاء بنجاح');
       });
+    };
+  });
+}
+// ── الدفع أونلاين قبل الاستلام (220): تحويل + صورة، والإدارة بتأكّد ──
+function refundNote(){ return +D.prepaid>0?'<div class="banner y">💳 دفعت '+fmt(D.prepaid)+' ج أونلاين — هنرجّعهملك، ولو اتأخروا كلّم خدمة العملاء.</div>':''; }
+function payList(){
+  const L=(D.prepays||[]); if(!L.length) return '';
+  const st=p=>p.state==='confirmed'?'<b style="color:var(--ok)">✓ وصل '+fmt(p.received)+' ج</b>':p.state==='rejected'?'<b style="color:var(--bad)">✗ مالقيناهوش</b>':'<b style="color:#B4580F">⏳ بنراجعه</b>';
+  return '<ul class="pl">'+L.map(p=>'<li><span>حوّلت '+fmt(p.amount)+' ج</span>'+st(p)+'</li>').join('')+'</ul>';
+}
+function payCard(){
+  const P=D.pay;
+  if(!P){ return (+D.prepaid>0||+D.prepay_pending>0)?'<div class="card pay"><b style="font-size:14.5px">💳 الدفع أونلاين</b>'+payList()+'</div>':''; }
+  let h='<div class="card pay"><div class="opt" style="padding:0"><div class="ic">💳</div><div><span class="t">ادفع أونلاين</span><span class="tag">اختياري</span>'+
+    '<small>حوّل على '+esc(P.channel)+' وارفع صورة التحويل — المندوب هياخد منك الباقي بس.</small></div></div>';
+  h+='<div class="num"><div><small>'+esc(P.channel)+(P.name?' — '+esc(P.name):'')+'</small><b>'+esc(P.number)+'</b></div><button class="link" id="bCopy">انسخ</button></div>';
+  if(+D.prepay_pending>0) h+='<div class="banner y" style="margin-bottom:8px">⏳ بنراجع تحويل '+fmt(D.prepay_pending)+' ج — هيتخصم من المطلوب أول ما نأكّده.</div>';
+  if(P.can) h+='<button class="btn b-flame" id="bPay">حوّلت؟ ارفع صورة التحويل</button><p class="hint">تقدر تحوّل لحد '+fmt(P.left)+' ج</p>';
+  else if(D.cancel_pending) h+='<p class="hint">فيه طلب إلغاء على الشحنة — مش محتاج تدفع.</p>';
+  return h+payList()+'</div>';
+}
+async function copyNum(){
+  const n=(D.pay&&D.pay.number)||'';
+  try{ await navigator.clipboard.writeText(n); toast('الرقم اتنسخ'); }
+  catch(e){ const t=document.createElement('textarea'); t.value=n; document.body.appendChild(t); t.select(); try{document.execCommand('copy');toast('الرقم اتنسخ');}catch(_){toast(n);} t.remove(); }
+}
+// الصورة بتتصغّر على الموبايل قبل الرفع: أقصى ضلع ١٢٨٠ بكسل، JPEG
+function shrink(file){
+  return new Promise((ok,no)=>{
+    const u=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{ const m=1280, r=Math.min(1,m/Math.max(im.width,im.height));
+      const c=document.createElement('canvas'); c.width=Math.round(im.width*r); c.height=Math.round(im.height*r);
+      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u);
+      const go=q=>c.toBlob(b=>{ if(!b) return no(new Error('مش قادرين نقرا الصورة')); if(b.size>2.8e6&&q>.35) go(q-.15); else ok(b); },'image/jpeg',q);
+      go(.72); };
+    im.onerror=()=>{ URL.revokeObjectURL(u); no(new Error('الملف ده مش صورة')); };
+    im.src=u;
+  });
+}
+function rnd(){ const a=new Uint8Array(12); crypto.getRandomValues(a); return [...a].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+function paySheet(){
+  const P=D.pay; if(!P||!P.can) return;
+  let blob=null;
+  sheet('<h3>بعت التحويل</h3><p>حوّل على <b dir="ltr">'+esc(P.number)+'</b> ('+esc(P.channel)+')، وبعدين اكتب المبلغ وارفع صورة التحويل. هنراجعه ونخصمه من المطلوب.</p>'+
+    '<label class="lbl" for="pa">المبلغ اللي حوّلته (ج)</label><input type="number" id="pa" inputmode="decimal" min="1" max="'+(+P.left)+'" value="'+(+P.left)+'">'+
+    '<label class="lbl" for="ps">الرقم اللي حوّلت منه (اختياري)</label><input type="tel" id="ps" dir="ltr" inputmode="tel" placeholder="01x xxxx xxxx">'+
+    '<label class="lbl">صورة التحويل</label><label class="pk" id="pk" for="pf">📷 اختار صورة التحويل</label><input type="file" id="pf" accept="image/*" style="display:none">'+
+    '<button class="btn b-flame" id="pGo">ابعت</button><p class="hint">المندوب هيحصّل منك الباقي بس بعد ما نأكّد التحويل.</p>',()=>{
+    $('pf').onchange=async function(){ const f=this.files&&this.files[0]; if(!f) return;
+      $('pk').textContent='لحظة…';
+      try{ blob=await shrink(f); const u=URL.createObjectURL(blob); $('pk').innerHTML='<img alt="صورة التحويل" src="'+u+'"><small>دوس عشان تغيّرها</small>'; }
+      catch(e){ blob=null; $('pk').textContent='📷 اختار صورة التحويل'; toast(e.message,true); } };
+    $('pGo').onclick=async()=>{
+      const amt=+String($('pa').value).replace(',','.'), snd=$('ps').value.replace(/\s/g,'');
+      if(!(amt>0)){ toast('اكتب المبلغ اللي حوّلته',true); return; }
+      if(amt>+P.left){ toast('المبلغ أكبر من المطلوب ('+fmt(P.left)+' ج)',true); return; }
+      if(!blob){ toast('ارفع صورة التحويل الأول',true); return; }
+      if(busy) return; const bt=$('pGo'); bt.disabled=true; bt.textContent='بنرفع الصورة…';
+      try{
+        const path=tok+'/'+rnd()+'.jpg';
+        const r=await fetch(TEST_CFG.url+'/storage/v1/object/prepay/'+path,{method:'POST',headers:{apikey:TEST_CFG.key,'Content-Type':'image/jpeg','x-upsert':'false'},body:blob});
+        if(!r.ok) throw new Error('الصورة مااترفعتش — جرّب تاني');
+        bt.textContent='بنبعت…';
+        await call('rpc_track_prepay',{p_token:tok,p_amount:amt,p_sender:snd||null,p_path:path},'وصلنا — هنراجع التحويل ونبلّغك');
+      }catch(e){ toast(e.message,true); }
+      finally{ const b2=$('pGo'); if(b2){ b2.disabled=false; b2.textContent='ابعت'; } }
     };
   });
 }
