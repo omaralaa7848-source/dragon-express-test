@@ -34,6 +34,12 @@
 
   <title>🧪 [تجريبي] Dragon Express</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- ⚡ §3-115: محرك الرسم (CanvasKit) بيتحمّل من www.gstatic.com وخط
+       الاحتياط من fonts.gstatic.com. الاتصال بيتفتح بدري بدل ما يستنى
+       لحد ما فلاتر يطلبهم — بيوفّر رحلة DNS + TLS على النت البطيء. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 <body style="margin:0;background:#060D18">
   <!-- ⚡ §3-92: شاشة تحميل خفيفة لحد أول فريم من فلاتر — بدل الصفحة البيضا
@@ -41,14 +47,40 @@
   <div id="boot" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,#11233B,#060D18 70%);font-family:system-ui,sans-serif">
     <img src="icons/Icon-192.png?v=3" width="132" height="132" alt="Dragon Express">
     <div style="color:#EAF2FB;font-weight:800;letter-spacing:1px">Dragon Express</div>
-    <div style="width:120px;height:3px;border-radius:3px;background:#1C3554;overflow:hidden"><div style="width:40%;height:100%;background:#F5922B;animation:bt 1.1s ease-in-out infinite"></div></div>
+    <div id="boot-bar" style="width:120px;height:3px;border-radius:3px;background:#1C3554;overflow:hidden"><div style="width:40%;height:100%;background:#F5922B;animation:bt 1.1s ease-in-out infinite"></div></div>
+    <div id="boot-msg" style="display:none;max-width:300px;padding:0 20px;color:#C9D6E5;font-size:14px;line-height:1.9;text-align:center;direction:rtl"></div>
+    <button id="boot-retry" type="button" onclick="location.reload()" style="display:none;border:0;border-radius:10px;padding:10px 26px;background:#F5922B;color:#060D18;font-weight:800;font-size:15px;font-family:inherit">حاول تاني</button>
     <style>@keyframes bt{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}</style>
   </div>
-  <script>(function(){function off(){var b=document.getElementById("boot");if(b)b.remove();}
+  <!-- §3-115 (آيفون قديم): الشاشة دي كانت بتختفي إجباري بعد ٢٠ ثانية حتى لو
+       التطبيق ماحمّلش ⇒ صفحة فاضية ومحدش فاهم حاجة. دلوقتي:
+         • بعد ١٢ ثانية من غير ما التطبيق يفتح ⇒ رسالة + زرار «حاول تاني».
+         • المتصفح مالوش WebAssembly (فلاتر مستحيل يشتغل عليه) ⇒ رسالة فورًا.
+         • iOS أقدم من ١٥ أو مفيش WebGL2 ⇒ الرسالة بتقول «حدّث iOS» بدل «النت».
+       ⚠️ مانقترحش متصفح تاني: كل متصفحات الآيفون نفس محرك سفاري.
+       ⚠️ ES5 بس (مفيش => ولا let) عشان يشتغل على سفاري القديم نفسه. -->
+  <script>(function(){var done=false;
+    function off(){done=true;var b=document.getElementById("boot");if(b&&b.parentNode)b.parentNode.removeChild(b);}
+    function up(){return !!document.querySelector("flutter-view,flt-glass-pane");}
     window.addEventListener("flutter-first-frame",off);
-    // احتياطي: لو الحدث ماوصلش، نشيلها بعد ما فلاتر يحط الـview بشوية، وبحد أقصى ٢٠ ثانية
-    new MutationObserver(function(m,o){if(document.querySelector("flutter-view,flt-glass-pane")){o.disconnect();setTimeout(off,1500);}}).observe(document.body,{childList:true});
-    setTimeout(off,20000);})();</script>
+    new MutationObserver(function(m,o){if(up()){o.disconnect();setTimeout(off,1500);}}).observe(document.body,{childList:true});
+    var ua=navigator.userAgent||"";
+    var ios=/iP(hone|ad|od)/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    var v=ua.match(/OS (\d+)[_.](\d+)/);var ver=ios&&v?v[1]+"."+v[2]:"";
+    function gl2(){try{var g=document.createElement("canvas").getContext("webgl2");if(!g)return false;var l=g.getExtension("WEBGL_lose_context");if(l)l.loseContext();return true;}catch(e){return false;}}
+    function old(){return !window.WebAssembly||(ios&&v&&+v[1]<15)||!gl2();}
+    function say(isOld){if(done)return;
+      var t=document.getElementById("boot-msg"),r=document.getElementById("boot-retry"),bar=document.getElementById("boot-bar");if(!t)return;
+      if(isOld){t.textContent=ios
+          ?"نسخة iOS على الموبايل ده"+(ver?" ("+ver+")":"")+" قديمة ومش بتشغّل التطبيق. حدّث الموبايل من: الإعدادات ← عام ← تحديث البرنامج، وبعدها افتح الرابط تاني."
+          :"المتصفح ده قديم ومش بيشغّل التطبيق. حدّثه لآخر نسخة وافتح الرابط تاني.";
+        if(bar)bar.style.display="none";}
+      else t.textContent="التحميل واخد وقت أكتر من العادي — غالبًا النت ضعيف. استنى شوية، أو دوس «حاول تاني».";
+      t.style.display="block";if(r)r.style.display="inline-block";}
+    if(!window.WebAssembly)say(true);
+    setTimeout(function(){if(done)return;if(up()){off();return;}say(old());
+      var k=setInterval(function(){if(done){clearInterval(k);return;}if(up()){clearInterval(k);off();}},2000);},12000);
+  })();</script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
